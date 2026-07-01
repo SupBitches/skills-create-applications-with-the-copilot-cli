@@ -31,3 +31,9 @@
 
 </div>
 
+## Calculator app
+
+- CLI calculator: `node src/calculator.js 5 add 3`
+- React scientific calculator UI:
+  1. `npm install`
+  2. `npm run dev`
