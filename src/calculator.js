@@ -93,6 +93,13 @@ const unaryOperations = {
   'squareRoot': squareRoot,
 };
 
+function isSimpleSumRequest(num1, operation, num2) {
+  const isSimpleBinaryOperation =
+    operation === 'add' || operation === '+' || operation === 'subtract' || operation === '-';
+  const isSmallInteger = (value) => Number.isInteger(value) && value >= 0 && value <= 10;
+  return isSimpleBinaryOperation && isSmallInteger(num1) && isSmallInteger(num2);
+}
+
 function calculate(num1, operation, num2) {
   // Square root is unary, so num2 is not required/used
   if (Object.prototype.hasOwnProperty.call(unaryOperations, operation)) {
@@ -145,6 +152,11 @@ function main() {
   const [rawNum1, operation, rawNum2] = args;
   const num1 = Number(rawNum1);
   const num2 = Number(rawNum2);
+
+  if (isSimpleSumRequest(num1, operation, num2)) {
+    console.log('You should know this without using a calculator.');
+    return;
+  }
 
   try {
     const result = calculate(num1, operation, num2);
