@@ -7,6 +7,8 @@
  */
 
 const { add, subtract, multiply, divide, modulo, power, squareRoot, calculate } = require('../calculator');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 describe('add', () => {
   test('2 + 3 = 5 (example from calc-basic-operations.png)', () => {
@@ -233,5 +235,27 @@ describe('calculate (dispatcher)', () => {
     expect(() => calculate(5, 'mod', 0)).toThrow(
       'Modulo by zero is not allowed.'
     );
+  });
+});
+
+describe('CLI behavior', () => {
+  test('prints a warning for simple sums', () => {
+    const calculatorPath = path.resolve(__dirname, '../calculator.js');
+    const result = spawnSync(process.execPath, [calculatorPath, '1', '+', '1'], {
+      encoding: 'utf8',
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe('You should know this without using a calculator.');
+  });
+
+  test('prints a warning for simple subtraction', () => {
+    const calculatorPath = path.resolve(__dirname, '../calculator.js');
+    const result = spawnSync(process.execPath, [calculatorPath, '9', '-', '4'], {
+      encoding: 'utf8',
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe('You should know this without using a calculator.');
   });
 });
