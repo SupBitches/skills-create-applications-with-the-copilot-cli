@@ -6,7 +6,7 @@
  * such as division by zero and invalid input.
  */
 
-const { add, subtract, multiply, divide, calculate } = require('../calculator');
+const { add, subtract, multiply, divide, modulo, power, squareRoot, calculate } = require('../calculator');
 
 describe('add', () => {
   test('2 + 3 = 5 (example from calc-basic-operations.png)', () => {
@@ -112,6 +112,70 @@ describe('divide', () => {
   });
 });
 
+describe('modulo', () => {
+  test('5 % 2 = 1 (example from calc-extended-operations.png)', () => {
+    expect(modulo(5, 2)).toBe(1);
+  });
+
+  test('returns 0 when a is evenly divisible by b', () => {
+    expect(modulo(10, 5)).toBe(0);
+  });
+
+  test('supports negative operands', () => {
+    expect(modulo(-7, 3)).toBe(-1);
+  });
+
+  test('supports decimal operands', () => {
+    expect(modulo(5.5, 2)).toBeCloseTo(1.5);
+  });
+
+  test('throws an error when modulo by zero', () => {
+    expect(() => modulo(5, 0)).toThrow('Modulo by zero is not allowed.');
+  });
+});
+
+describe('power', () => {
+  test('2 ^ 3 = 8 (example from calc-extended-operations.png)', () => {
+    expect(power(2, 3)).toBe(8);
+  });
+
+  test('raises a number to the power of zero', () => {
+    expect(power(5, 0)).toBe(1);
+  });
+
+  test('supports negative exponents', () => {
+    expect(power(2, -1)).toBeCloseTo(0.5);
+  });
+
+  test('supports negative bases', () => {
+    expect(power(-2, 2)).toBe(4);
+  });
+
+  test('supports decimal bases and exponents', () => {
+    expect(power(2.5, 2)).toBeCloseTo(6.25);
+  });
+});
+
+describe('squareRoot', () => {
+  test('√16 = 4 (example from calc-extended-operations.png)', () => {
+    expect(squareRoot(16)).toBe(4);
+  });
+
+  test('square root of 0 is 0', () => {
+    expect(squareRoot(0)).toBe(0);
+  });
+
+  test('square root of a non-perfect square', () => {
+    expect(squareRoot(2)).toBeCloseTo(1.4142135623730951);
+  });
+
+  test('throws an error for negative numbers', () => {
+    expect(() => squareRoot(-4)).toThrow(
+      'Cannot compute the square root of a negative number.'
+    );
+  });
+});
+
 describe('calculate (dispatcher)', () => {
   test.each([
     ['add', 2, 3, 5],
@@ -123,8 +187,30 @@ describe('calculate (dispatcher)', () => {
     ['x', 45, 2, 90],
     ['divide', 20, 5, 4],
     ['/', 20, 5, 4],
+    ['mod', 5, 2, 1],
+    ['modulo', 5, 2, 1],
+    ['%', 5, 2, 1],
+    ['power', 2, 3, 8],
+    ['pow', 2, 3, 8],
+    ['^', 2, 3, 8],
   ])('calculate(%p, "%s", %p) => %p', (operation, a, b, expected) => {
     expect(calculate(a, operation, b)).toBe(expected);
+  });
+
+  test('calculate("sqrt", 16) => 4 (unary operation)', () => {
+    expect(calculate(16, 'sqrt')).toBe(4);
+  });
+
+  test('propagates the negative square root error', () => {
+    expect(() => calculate(-4, 'sqrt')).toThrow(
+      'Cannot compute the square root of a negative number.'
+    );
+  });
+
+  test('throws an error for a non-numeric sqrt operand', () => {
+    expect(() => calculate(NaN, 'sqrt')).toThrow(
+      'The operand must be a valid number.'
+    );
   });
 
   test('throws an error for an unknown operation', () => {
@@ -140,6 +226,12 @@ describe('calculate (dispatcher)', () => {
   test('propagates the division by zero error', () => {
     expect(() => calculate(20, 'divide', 0)).toThrow(
       'Division by zero is not allowed.'
+    );
+  });
+
+  test('propagates the modulo by zero error', () => {
+    expect(() => calculate(5, 'mod', 0)).toThrow(
+      'Modulo by zero is not allowed.'
     );
   });
 });
