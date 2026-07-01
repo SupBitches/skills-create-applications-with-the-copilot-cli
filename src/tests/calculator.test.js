@@ -6,7 +6,27 @@
  * such as division by zero and invalid input.
  */
 
-const { add, subtract, multiply, divide, modulo, power, squareRoot, calculate } = require('../calculator');
+const {
+  add,
+  subtract,
+  multiply,
+  divide,
+  modulo,
+  power,
+  squareRoot,
+  sine,
+  cosine,
+  tangent,
+  arcSine,
+  arcCosine,
+  arcTangent,
+  naturalLog,
+  commonLog,
+  absolute,
+  exponential,
+  factorial,
+  calculate,
+} = require('../calculator');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -178,6 +198,116 @@ describe('squareRoot', () => {
   });
 });
 
+describe('sine', () => {
+  test('sin(0) = 0', () => {
+    expect(sine(0)).toBeCloseTo(0);
+  });
+
+  test('sin(PI/2) = 1', () => {
+    expect(sine(Math.PI / 2)).toBeCloseTo(1);
+  });
+});
+
+describe('cosine', () => {
+  test('cos(0) = 1', () => {
+    expect(cosine(0)).toBeCloseTo(1);
+  });
+
+  test('cos(PI) = -1', () => {
+    expect(cosine(Math.PI)).toBeCloseTo(-1);
+  });
+});
+
+describe('tangent', () => {
+  test('tan(0) = 0', () => {
+    expect(tangent(0)).toBeCloseTo(0);
+  });
+
+  test('tan(PI/4) = 1', () => {
+    expect(tangent(Math.PI / 4)).toBeCloseTo(1);
+  });
+
+  test('throws for undefined tangent points', () => {
+    expect(() => tangent(Math.PI / 2)).toThrow('Tangent is undefined for this input.');
+  });
+});
+
+describe('inverse trig functions', () => {
+  test('asin(1) = PI/2', () => {
+    expect(arcSine(1)).toBeCloseTo(Math.PI / 2);
+  });
+
+  test('acos(1) = 0', () => {
+    expect(arcCosine(1)).toBeCloseTo(0);
+  });
+
+  test('atan(1) = PI/4', () => {
+    expect(arcTangent(1)).toBeCloseTo(Math.PI / 4);
+  });
+
+  test('asin throws outside domain', () => {
+    expect(() => arcSine(2)).toThrow('asin input must be between -1 and 1.');
+  });
+
+  test('acos throws outside domain', () => {
+    expect(() => arcCosine(-2)).toThrow('acos input must be between -1 and 1.');
+  });
+});
+
+describe('logarithmic/exponential operations', () => {
+  test('ln(e) = 1', () => {
+    expect(naturalLog(Math.E)).toBeCloseTo(1);
+  });
+
+  test('log10(1000) = 3', () => {
+    expect(commonLog(1000)).toBeCloseTo(3);
+  });
+
+  test('exp(1) = e', () => {
+    expect(exponential(1)).toBeCloseTo(Math.E);
+  });
+
+  test('ln throws for non-positive input', () => {
+    expect(() => naturalLog(0)).toThrow(
+      'Natural log is only defined for positive numbers.'
+    );
+  });
+
+  test('log10 throws for non-positive input', () => {
+    expect(() => commonLog(-10)).toThrow(
+      'Log base 10 is only defined for positive numbers.'
+    );
+  });
+});
+
+describe('absolute', () => {
+  test('abs(-42) = 42', () => {
+    expect(absolute(-42)).toBe(42);
+  });
+});
+
+describe('factorial', () => {
+  test('0! = 1', () => {
+    expect(factorial(0)).toBe(1);
+  });
+
+  test('5! = 120', () => {
+    expect(factorial(5)).toBe(120);
+  });
+
+  test('throws for negative numbers', () => {
+    expect(() => factorial(-1)).toThrow(
+      'Factorial is only defined for non-negative integers.'
+    );
+  });
+
+  test('throws for decimals', () => {
+    expect(() => factorial(1.5)).toThrow(
+      'Factorial is only defined for non-negative integers.'
+    );
+  });
+});
+
 describe('calculate (dispatcher)', () => {
   test.each([
     ['add', 2, 3, 5],
@@ -195,8 +325,19 @@ describe('calculate (dispatcher)', () => {
     ['power', 2, 3, 8],
     ['pow', 2, 3, 8],
     ['^', 2, 3, 8],
+    ['sin', Math.PI / 2, undefined, 1],
+    ['cos', 0, undefined, 1],
+    ['tan', Math.PI / 4, undefined, 1],
+    ['asin', 1, undefined, Math.PI / 2],
+    ['acos', 1, undefined, 0],
+    ['atan', 1, undefined, Math.PI / 4],
+    ['ln', Math.E, undefined, 1],
+    ['log10', 1000, undefined, 3],
+    ['abs', -4, undefined, 4],
+    ['exp', 1, undefined, Math.E],
+    ['fact', 5, undefined, 120],
   ])('calculate(%p, "%s", %p) => %p', (operation, a, b, expected) => {
-    expect(calculate(a, operation, b)).toBe(expected);
+    expect(calculate(a, operation, b)).toBeCloseTo(expected);
   });
 
   test('calculate("sqrt", 16) => 4 (unary operation)', () => {
@@ -236,26 +377,50 @@ describe('calculate (dispatcher)', () => {
       'Modulo by zero is not allowed.'
     );
   });
+
+  test('propagates tangent undefined error', () => {
+    expect(() => calculate(Math.PI / 2, 'tan')).toThrow(
+      'Tangent is undefined for this input.'
+    );
+  });
+
+  test('propagates factorial domain errors', () => {
+    expect(() => calculate(-3, 'fact')).toThrow(
+      'Factorial is only defined for non-negative integers.'
+    );
+  });
 });
 
 describe('CLI behavior', () => {
-  test('prints a warning for simple sums', () => {
+  test('prints result for simple sums', () => {
     const calculatorPath = path.resolve(__dirname, '../calculator.js');
     const result = spawnSync(process.execPath, [calculatorPath, '1', '+', '1'], {
       encoding: 'utf8',
     });
 
     expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toBe('You should know this without using a calculator.');
+    expect(result.stdout.trim()).toBe('2');
   });
 
-  test('prints a warning for simple subtraction', () => {
+  test('supports unary scientific operations from CLI', () => {
     const calculatorPath = path.resolve(__dirname, '../calculator.js');
-    const result = spawnSync(process.execPath, [calculatorPath, '9', '-', '4'], {
+    const result = spawnSync(process.execPath, [calculatorPath, 'cos', '0'], {
       encoding: 'utf8',
     });
 
     expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toBe('You should know this without using a calculator.');
+    expect(Number(result.stdout.trim())).toBeCloseTo(1);
+  });
+
+  test('returns an error for invalid unary scientific domain', () => {
+    const calculatorPath = path.resolve(__dirname, '../calculator.js');
+    const result = spawnSync(process.execPath, [calculatorPath, 'ln', '0'], {
+      encoding: 'utf8',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe(
+      'Error: Natural log is only defined for positive numbers.'
+    );
   });
 });
